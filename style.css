@@ -14,6 +14,7 @@ header.top{position:sticky;top:0;z-index:60;background:#111a1c;border-bottom:1px
 .top .wrap{display:flex;align-items:center;justify-content:space-between;height:66px;gap:14px}
 .brand{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none}
 .mark{width:30px;height:30px;border-radius:50%;background:var(--mint);color:var(--teal);display:grid;place-items:center;font:600 13px var(--serif)}
+.brand .mark{flex:0 0 auto;font-size:13px;letter-spacing:0;text-transform:none;color:var(--teal);opacity:1}
 .brand b{font-family:var(--serif);font-size:17px;font-weight:600}
 .brand span{display:block;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:rgba(247,248,246,.5)}
 .top nav{display:flex;gap:22px;align-items:center}
@@ -48,8 +49,8 @@ h1 em{font-style:italic;color:#a9d6cc}
 .chathead .av{width:30px;height:30px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font:600 12px var(--sans)}
 .chathead b{font-size:13.5px}
 .chathead span{display:block;font-size:11px;color:var(--teal)}
-.chatlog{padding:16px;display:grid;gap:10px;max-height:420px;overflow-y:auto;background:#fcfdfc}
-.msg{max-width:88%;padding:10px 13px;border-radius:10px;font-size:13.5px;line-height:1.5}
+.chatlog{padding:16px;display:grid;gap:10px;max-height:420px;overflow-y:auto;background:#fcfdfc;color:var(--ink)}
+.msg{max-width:88%;padding:10px 13px;border-radius:10px;font-size:13.5px;line-height:1.5;color:var(--ink)}
 .msg.bot{background:#fff;border:1px solid var(--line);border-bottom-left-radius:3px}
 .msg.me{background:var(--teal);color:#fff;justify-self:end;border-bottom-right-radius:3px}
 .msg .small{display:block;font-size:11px;opacity:.65;margin-top:4px}
