@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fenwick Dental — front desk</title>
+<meta name="description" content="Front desk: every appointment request as it lands, with the chair and the treatment on it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="desk">
+
+<div class="deskhead">
+  <div class="wrap">
+    <div>
+      <h1>Today's book</h1>
+      <p class="meta" id="meta">Fenwick Dental · two chairs</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:18px">
+      <span class="live"><i></i><span id="liveText">Listening at reception</span></span>
+      <a class="btn btn-line" href="index.html">The patient page</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <dl class="tally">
+    <div><dt>Asked</dt><dd id="tAsked">0</dd></div>
+    <div><dt>In the book</dt><dd id="tBooked">0</dd></div>
+    <div><dt>In the chair</dt><dd id="tChair">0</dd></div>
+    <div><dt>Done</dt><dd id="tDone">0</dd></div>
+  </dl>
+
+  <div id="book"></div>
+
+  <p class="sub" style="margin:0 0 40px;font-size:12.5px;color:#2c3a3d">
+    Requests arrive from the patient page. Nothing here is a phone call, so nothing has to be answered twice.
+  </p>
+</div>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var requests = {}, order = [];
+
+  var d = new Date();
+  $("#meta").textContent = FD.DAYS[d.getDay()] + " " + d.getDate() + " " + FD.MONTHS[d.getMonth()] +
+    " · two chairs · hygienist on Thursdays";
+
+  function apply(ev) {
+    if (ev.t === "request") {
+      if (requests[ev.id]) return;
+      requests[ev.id] = { req: ev, status: "asked", chair: ev.chair };
+      order.push(ev.id);
+      render();
+    } else if (ev.t === "status") {
+      var r = requests[ev.id];
+      if (!r) return;
+      r.status = ev.status;
+      if (ev.chair) r.chair = ev.chair;
+      render();
+    }
+  }
+
+  function tagFor(r) {
+    if (r.status === "booked") return '<span class="tag ok">Confirmed</span>';
+    if (r.status === "chair") return '<span class="tag chair">In the chair</span>';
+    if (r.status === "done") return '<span class="tag ok">Done</span>';
+    if (r.status === "dna") return '<span class="tag no">Not attending</span>';
+    return '<span class="tag">New at the desk</span>';
+  }
+
+  function actionsFor(r) {
+    var id = r.req.id;
+    if (r.status === "asked") {
+      return '<button class="btn btn-dark" data-act="booked" data-id="' + id + '">Confirm</button>' +
+             '<button class="btn btn-line" data-act="dna" data-id="' + id + '">No chair free</button>';
+    }
+    if (r.status === "booked") {
+      return '<button class="btn btn-dark" data-act="chair" data-id="' + id + '">To the chair</button>' +
+             '<button class="btn btn-line" data-act="dna" data-id="' + id + '">Did not attend</button>';
+    }
+    if (r.status === "chair") {
+      return '<button class="btn btn-dark" data-act="done" data-id="' + id + '">Done, chair clear</button>';
+    }
+    return '<button class="btn btn-line" data-act="booked" data-id="' + id + '">Put it back in the book</button>';
+  }
+
+  function render() {
+    var asked = 0, booked = 0, chair = 0, done = 0;
+    order.forEach(function (id) {
+      var s = requests[id].status;
+      if (s === "asked") asked++;
+      if (s === "booked") booked++;
+      if (s === "chair") chair++;
+      if (s === "done") done++;
+    });
+    $("#tAsked").textContent = asked;
+    $("#tBooked").textContent = booked;
+    $("#tChair").textContent = chair;
+    $("#tDone").textContent = done;
+
+    var book = $("#book");
+    if (!order.length) {
+      if (!book.querySelector(".empty")) {
+        book.innerHTML = '<div class="empty"><b>Nothing in the book yet today.</b>' +
+          'Requests land here the moment a patient asks, with the treatment and a chair already checked against the diary.</div>';
+      }
+      return;
+    }
+
+    var html = '<div class="day">' + order.slice().sort(function (a, b) {
+      var ra = requests[a], rb = requests[b];
+      return (ra.req.day + "-" + ra.req.start).localeCompare(rb.req.day + "-" + rb.req.start);
+    }).map(function (id) {
+      var r = requests[id], q = r.req;
+      return '<div class="dayrow">' +
+        '<div class="t">' + FD.clock(q.start) + '</div>' +
+        '<div class="who"><b>' + esc(q.name) + ' <span style="font-weight:400;color:#2c3a3d">· ' + esc(q.phone) + '</span></b>' +
+          '<span>' + esc(q.treatmentLabel) + ' · ' + q.mins + ' min · ' + FD.dayLabel(parseDay(q.day)) +
+          ' · asked ' + FD.clock(new Date(q.at).getHours() * 60 + new Date(q.at).getMinutes()) + '</span></div>' +
+        '<div class="acts"><span class="tag">' + esc(r.chair) + '</span>' + tagFor(r) + actionsFor(r) + '</div>' +
+      '</div>';
+    }).join("") + '</div>';
+    book.innerHTML = html;
+  }
+
+  function parseDay(k) {
+    var p = k.split("-");
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]");
+    if (!b) return;
+    var id = b.dataset.id, status = b.dataset.act, r = requests[id];
+    if (!r) return;
+    var ev = { t: "status", id: id, status: status, chair: r.chair, at: Date.now() };
+    b.disabled = true;
+    FD.publish(ev).catch(function () {
+      b.disabled = false;
+      b.textContent = "That didn't go through — tap again";
+    });
+  });
+
+  var es = FD.subscribe(apply);
+  es.onerror = function () { $("#liveText").textContent = "Off the desk — reconnecting"; };
+  es.onopen = function () { $("#liveText").textContent = "Listening at reception"; };
+
+  render();
+})();
+</script>
+</body>
+</html>
