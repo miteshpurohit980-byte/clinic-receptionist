@@ -6,7 +6,7 @@
   "use strict";
 
   var CHANNEL = "fd-diary-4nq8v2xk7mp3";
-  var TOPIC = "https://ntfy.sh/" + CHANNEL;
+  var TOPIC = "https://ntfy.envs.net/" + CHANNEL;
 
   function publish(event) {
     return fetch(TOPIC, {
