@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fenwick Dental — ask reception for an appointment</title>
+<meta name="description" content="Two chairs and a hygienist. Ask for an appointment any hour and it lands in the practice diary with the treatment and the chair on it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <span class="mark">FD</span>
+      <span><b>Fenwick Dental</b><span>Two chairs · one hygienist</span></span>
+    </a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="desk.html">Front desk</a>
+      <a class="btn btn-teal" href="#ask">Ask reception</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <p class="eyebrow">Two chairs · one hygienist · since 1998</p>
+      <h1>Reception is<br>with a patient.<br><em>The diary still answers.</em></h1>
+      <p class="lede">Ask for a check-up at half ten at night. It reaches the practice diary with the treatment, the chair and a number to ring back, instead of a voicemail nobody hears until Monday.</p>
+      <div class="hero-cta">
+        <a class="btn btn-teal" href="#ask">Ask for an appointment</a>
+        <a class="btn btn-ghost" href="desk.html">See the front desk</a>
+      </div>
+      <dl class="facts">
+        <div><dt>Chairs</dt><dd>Two, plus the hygienist</dd></div>
+        <div><dt>Weekdays</dt><dd>8:30 till 5:30<br>Lunch 1 till 2</dd></div>
+        <div><dt>Saturdays</dt><dd>9 till 1</dd></div>
+        <div><dt>Sundays</dt><dd>Closed</dd></div>
+      </dl>
+    </div>
+
+    <div class="chatcard" id="ask">
+      <div class="chathead">
+        <span class="av">R</span>
+        <span><b>Reception</b><span id="chatState">at the desk now</span></span>
+      </div>
+      <div class="chatlog" id="log" aria-live="polite"></div>
+      <div class="quick" id="quick"></div>
+      <form class="chatform" id="composer" autocomplete="off">
+        <input id="say" type="text" placeholder="Say it in your own words…" aria-label="Message reception">
+        <button class="btn btn-dark" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <h2>What happens to the request</h2>
+    <p class="sub">Three moves, and none of them need anybody to be free at the same moment the patient is.</p>
+    <div class="cols">
+      <div><i>One</i><b>The patient asks</b><p>The treatment, the day and a name, at eleven at night or seven in the morning, from a phone in a car park.</p></div>
+      <div><i>Two</i><b>It lands in the diary</b><p>Reception sees the treatment and a chair already pencilled in, checked against the book so nothing is double booked.</p></div>
+      <div><i>Three</i><b>They hear back</b><p>Confirmed, moved to another chair, or an honest no with the next free day. The page changes by itself either way.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div><b>Fenwick Dental</b> · a demo, not a real practice · built by mitesh_builds</div>
+    <div>Diary: <a href="desk.html">front desk</a></div>
+  </div>
+</footer>
+
+<script src="app.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (s) { return document.querySelector(s); };
+  var log = $("#log"), quick = $("#quick"), state = {};
+  var booked = {};
+
+  /* the diary as it stands, including the appointments already in the book */
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  for (var i = 0; i < 14; i++) FD.seed(FD.addDays(today, i), booked);
+
+  function say(text, who) {
+    var el = document.createElement("div");
+    el.className = "msg " + (who === "me" ? "me" : "bot");
+    el.innerHTML = text;
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+    return el;
+  }
+
+  function typing() {
+    var el = document.createElement("div");
+    el.className = "msg bot";
+    el.innerHTML = '<span class="typing"><i></i><i></i><i></i></span> Checking the diary…';
+    log.appendChild(el);
+    log.scrollTop = log.scrollHeight;
+    return el;
+  }
+
+  function chips(list) {
+    quick.innerHTML = "";
+    list.forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = c.label;
+      b.onclick = function () { chips([]); c.go(); };
+      quick.appendChild(b);
+    });
+  }
+
+  function askTreatment() {
+    say("What do you need? A check-up, a hygiene visit, or something that hurts.");
+    chips([
+      { label: "A check-up", go: function () { pickTreatment("check-up"); } },
+      { label: "A hygiene visit", go: function () { pickTreatment("hygiene"); } },
+      { label: "Something hurts", go: function () { pickTreatment("emergency"); } }
+    ]);
+  }
+
+  function pickTreatment(key) {
+    state.treatment = key;
+    say(FD.TREATMENTS[key].say + " — " + FD.TREATMENTS[key].label.toLowerCase() + ", " +
+      FD.TREATMENTS[key].mins + " minutes, " + FD.TREATMENTS[key].price + ".", "me");
+    askDay();
+  }
+
+  function askDay() {
+    var days = FD.openDays(today, 5);
+    say("Which day suits?");
+    chips(days.map(function (d) {
+      return { label: FD.shortDay(d), go: function () { pickDay(d); } };
+    }).concat([{ label: "I don't mind", go: function () { pickDay(days[0]); } }]));
+  }
+
+  function pickDay(d) {
+    state.day = d;
+    say(FD.dayLabel(d), "me");
+    var t = typing();
+    setTimeout(function () {
+      t.remove();
+      var open = FD.slotsFor(d, state.treatment, booked);
+      if (!open.length) {
+        say("Nothing free on " + FD.dayLabel(d) + " with a chair that long. Try another day and I'll look again.");
+        return askDay();
+      }
+      var shown = open.slice(0, 6);
+      say("Chairs free on " + FD.dayLabel(d) + ":");
+      chips(shown.map(function (s) {
+        return {
+          label: FD.clock(s.start) + " · " + s.chair,
+          go: function () { pickSlot(s); }
+        };
+      }));
+    }, 650);
+  }
+
+  function pickSlot(s) {
+    state.start = s.start;
+    state.chair = s.chair;
+    say(FD.clock(s.start) + " on " + FD.shortDay(state.day) + ", " + s.chair, "me");
+    say("Last thing: a name and a number, so reception can ring if the day changes.");
+    var form = document.createElement("form");
+    form.className = "msg bot";
+    form.style.maxWidth = "100%";
+    form.innerHTML =
+      '<label style="display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#2c3a3d;margin-bottom:4px">Name</label>' +
+      '<input name="name" required style="width:100%;font:inherit;font-size:13.5px;padding:9px 11px;border:1px solid rgba(17,26,28,.16);border-radius:4px;margin-bottom:10px">' +
+      '<label style="display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:#2c3a3d;margin-bottom:4px">Number</label>' +
+      '<input name="phone" required inputmode="tel" style="width:100%;font:inherit;font-size:13.5px;padding:9px 11px;border:1px solid rgba(17,26,28,.16);border-radius:4px">' +
+      '<button class="btn btn-teal" type="submit" style="margin-top:12px">Send to reception</button>';
+    log.appendChild(form);
+    log.scrollTop = log.scrollHeight;
+    form.querySelector("input").focus();
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      state.name = form.name.value.trim();
+      state.phone = form.phone.value.trim();
+      if (!state.name || !state.phone) return;
+      form.remove();
+      send();
+    };
+  }
+
+  function send() {
+    var id = "APT-" + Math.random().toString(36).slice(2, 6).toUpperCase();
+    state.id = id;
+    var ev = {
+      t: "request", id: id, treatment: state.treatment,
+      treatmentLabel: FD.TREATMENTS[state.treatment].label,
+      mins: FD.TREATMENTS[state.treatment].mins,
+      day: FD.dayKey(state.day), dayLabel: FD.dayLabel(state.day),
+      start: state.start, chair: state.chair,
+      name: state.name, phone: state.phone, at: Date.now()
+    };
+    var pending = say("Handing it to reception…");
+    FD.publish(ev).then(function () {
+      pending.remove();
+      booked[ev.day + "|" + ev.chair + "|" + ev.start] = { start: ev.start, mins: ev.mins, chair: ev.chair };
+      var card = say(
+        "<b>You're in the book.</b><br>" + FD.dayLabel(state.day) + " at " + FD.clock(state.start) +
+        ", " + state.chair + " — " + FD.TREATMENTS[state.treatment].label.toLowerCase() + ".<br>" +
+        '<span class="small">Reference ' + id + ". Reception has it on the desk screen now.</span>"
+      );
+      state.card = card;
+      $("#chatState").textContent = "your request is on the desk";
+      say("Reception confirms it from the desk. This page changes when they do — you can leave it open or close it.");
+    }).catch(function () {
+      pending.remove();
+      say("Reception didn't pick up. The diary didn't answer — try once more.");
+      chips([{ label: "Send it again", go: send }]);
+    });
+  }
+
+  $("#composer").onsubmit = function (e) {
+    e.preventDefault();
+    var v = $("#say").value.trim();
+    if (!v) return;
+    say(v, "me");
+    $("#say").value = "";
+    var t = typing();
+    setTimeout(function () {
+      t.remove();
+      var low = v.toLowerCase();
+      if (/hurt|pain|ache|broke|chip|bleed/.test(low)) return pickTreatment("emergency");
+      if (/hygien|clean|scale|polish/.test(low)) return pickTreatment("hygiene");
+      if (/check|exam|look/.test(low)) return pickTreatment("check-up");
+      say("I can put you in for a check-up, a hygiene visit, or something that hurts. Which is closest?");
+      chips([
+        { label: "A check-up", go: function () { pickTreatment("check-up"); } },
+        { label: "A hygiene visit", go: function () { pickTreatment("hygiene"); } },
+        { label: "Something hurts", go: function () { pickTreatment("emergency"); } }
+      ]);
+    }, 550);
+  };
+
+  /* reception's answers come back down the same channel */
+  FD.subscribe(function (ev) {
+    if (ev.t !== "status" || ev.id !== state.id || !state.card) return;
+    var line = state.card.querySelector(".small");
+    if (ev.status === "booked") line.textContent = "Reception confirmed it. Reference " + state.id + ".";
+    if (ev.status === "chair") line.textContent = "You're in the chair. Reception has you in " + (ev.chair || state.chair) + ".";
+    if (ev.status === "done") line.textContent = "Done — reception will book your next visit before you leave.";
+    if (ev.status === "dna") line.textContent = "Reception has you as not attending. Ring the desk and they will find you another day.";
+  });
+
+  askTreatment();
+})();
+</script>
+</body>
+</html>
