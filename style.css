@@ -77,6 +77,10 @@ footer{background:var(--ink);color:rgba(247,248,246,.62);padding:30px 0;font-siz
 footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
 footer b{color:#fff;font-family:var(--serif);font-size:15px}
 footer a{color:#a9d6cc;text-decoration:none}
+/* photography */
+.band{margin:0 0 34px}
+.band img{width:100%;height:auto;aspect-ratio:3/2;max-height:460px;object-fit:cover;display:block;border:1px solid var(--line);border-radius:6px}
+.credit{display:block;margin-top:6px;font-size:11px;color:rgba(247,248,246,.42)}
 /* desk board */
 body.desk{background:#eef1ee}
 .deskhead{background:#111a1c;color:#fff;padding:20px 0}
