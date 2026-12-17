@@ -62,6 +62,12 @@
     } else if (ev.t === "status") {
       var r = requests[ev.id];
       if (!r) return;
+      if (ev.status === "void") {
+        delete requests[ev.id];
+        order = order.filter(function (x) { return x !== ev.id; });
+        render();
+        return;
+      }
       r.status = ev.status;
       if (ev.chair) r.chair = ev.chair;
       render();
