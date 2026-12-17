@@ -5,7 +5,7 @@
 (function (global) {
   "use strict";
 
-  var CHANNEL = "fd-diary-4nq8v2xk7mp3";
+  var CHANNEL = "fd-diary-xt8g04dp9jh9pd8ggfxp5g50930b";
   var TOPIC = "https://ntfy.envs.net/" + CHANNEL;
 
   function publish(event) {
@@ -31,6 +31,13 @@
       onEvent(payload);
     };
     return es;
+  }
+
+  /* Nothing a stranger types reaches the relay in full. The desk only has to
+     prove that a request arrived, so the number travels as its last three. */
+  function maskPhone(raw) {
+    var d = String(raw == null ? "" : raw).replace(/\D/g, "");
+    return d.length >= 3 ? "sample \u00b7\u00b7\u00b7" + d.slice(-3) : "sample";
   }
 
   /* ---- the diary itself ------------------------------------------------ */
@@ -131,7 +138,7 @@
   }
 
   global.FD = {
-    publish: publish, subscribe: subscribe, CHANNEL: CHANNEL,
+    publish: publish, subscribe: subscribe, maskPhone: maskPhone, CHANNEL: CHANNEL,
     DAYS: DAYS, MONTHS: MONTHS, HOURS: HOURS, CHAIRS: CHAIRS, TREATMENTS: TREATMENTS,
     dayKey: dayKey, addDays: addDays, dayLabel: dayLabel, shortDay: shortDay, clock: clock,
     seed: seed, slotsFor: slotsFor, openDays: openDays
